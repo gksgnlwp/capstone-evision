@@ -12,6 +12,7 @@ import { demoPosition, destinationFromParams, queryFromParams } from './querySta
 import type { RecommendationItem, RecommendationQuery } from './contracts';
 import { DestinationSearch } from './DestinationSearch';
 import { RecommendationRoute } from './RecommendationRoute';
+import { stationPredictionLink } from '../stations/stationUtils';
 
 export function RecommendationPage() {
   const [params, setParams] = useSearchParams();
@@ -92,6 +93,9 @@ function RecommendationCard({ item, selected, onToggle }: { item: Recommendation
     <div className="recommend-metrics"><div><span>도착 시 이용 확률</span><strong>{probabilityLabel(item.availabilityProbability)}</strong></div><div><span>현재 위치에서</span><strong>약 {item.distanceKm.toFixed(1)}km</strong></div><div><span>도착 예상</span><strong>{arrivalLabel(item.eta)}</strong></div><div><span>예상 대기</span><strong>정보 없음</strong></div></div>
     <div className="recommend-card__basis"><Badge tone={item.basis === 'AI_FORECAST' ? 'success' : 'neutral'}>{basisLabel(item)}</Badge></div>
     <details className="recommend-reason"><summary>추천 기준 보기</summary><p>{reasonLabel(item)}</p></details>
-    <Link className="text-link" to={`/stations/${item.stationId}`}>충전소 상세 보기</Link>
+    <div className="row wrap">
+      <Link className="text-link" to={`/stations/${item.stationId}`}>충전소 상세 보기</Link>
+      <Link className="text-link" to={stationPredictionLink(item.stationId, item.eta)}>도착 시점 예측</Link>
+    </div>
   </article>;
 }
