@@ -21,9 +21,9 @@ test('DEV 예측·패턴 화면은 시연값을 명시하고 현재 상태로 �
   await expect(page.getByRole('heading', { name: '도착 시점 예측' })).toBeVisible();
   await expect(page.getByText(/실제 예측 결과가 아닙니다/)).toBeVisible();
   await expect(page.getByText('이용 가능 확률 78%')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '현재 급속충전기 상태' })).toBeVisible();
   await page.getByRole('link', { name: '현재 충전기 상태 보기' }).click();
-  await expect(page.getByRole('heading', { name: '예측 미제공 안내' })).toBeVisible();
-  await expect(page.getByRole('heading', { name: '현재 급속 충전기 상태' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '충전소 상세' })).toBeVisible();
   await page.goto('/stations/104/patterns');
   await expect(page.getByRole('heading', { name: '시간대별 혼잡 패턴' })).toBeVisible();
   await expect(page.getByText(/실제 관측값이 아닙니다/)).toBeVisible();

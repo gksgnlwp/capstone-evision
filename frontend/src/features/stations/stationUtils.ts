@@ -1,4 +1,4 @@
-import { statusTime } from '../search/searchUtils';
+import { parseKst, statusTime } from '../search/searchUtils';
 import type { StationDetail, StationPattern } from './contracts';
 
 export function detailAccessLabel(access: StationDetail['accesses'][number]) {
@@ -11,6 +11,12 @@ export function chargerTypeLabel(code: string | null) {
 }
 export function detailStatusTime(value: string | null) { return value ? `${statusTime(value)} 갱신` : '갱신 정보 없음'; }
 export function localKst(date: Date) { return new Date(date.getTime() + 9 * 3600000).toISOString().slice(0, 19); }
+
+export function stationPredictionLink(stationId: number, eta: string) {
+  const path = `/stations/${stationId}/prediction`;
+  const arrival = parseKst(eta);
+  return arrival ? `${path}?${new URLSearchParams({ arrivalAt: localKst(arrival) })}` : path;
+}
 
 export function groupPatternSlots(slots: StationPattern['slots']) {
   const days = Array.from({ length: 7 }, () => Array.from({ length: 8 }, () => ({

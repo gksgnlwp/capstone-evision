@@ -3,6 +3,7 @@ import type { Coordinates } from '../search/contracts';
 
 const coordinate = z.number().finite();
 const probability = z.number().min(0).max(1);
+export const recommendationBasisSchema = z.enum(['AI_FORECAST', 'SAME_DAY_SLOT', 'SAME_DAY_TYPE_SLOT', 'SAME_SLOT', 'STATION_ALL', 'PRIOR']);
 
 export const recommendationSchema = z.object({
   requestedAt: z.string(), reachableKm: z.number().nonnegative(),
@@ -24,7 +25,7 @@ export const recommendationSchema = z.object({
     distanceKm: z.number().nonnegative(), detourKm: z.number().nonnegative(), etaMinutes: z.number().int().nonnegative(), eta: z.string(),
     availabilityProbability: probability, realtimeProbability: probability.nullable(), baselineProbability: probability,
     statisticalProbability: probability,
-    basis: z.enum(['AI_FORECAST', 'SAME_DAY_SLOT', 'SAME_DAY_TYPE_SLOT', 'SAME_SLOT', 'STATION_ALL', 'PRIOR']),
+    basis: recommendationBasisSchema,
     basisSampleCount: z.number().int().nonnegative(), modelVersion: z.string().nullable(),
     fastChargerCount: z.number().int().nonnegative(), availableCount: z.number().int().nonnegative(),
     chargingCount: z.number().int().nonnegative(), maxOutputKw: z.number().int().positive().nullable(),
