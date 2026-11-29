@@ -25,11 +25,15 @@ test('19개 화면과 설정 경로가 직접 접근되며 모바일 폭을 넘�
 test('하단 메뉴가 화면을 전환하고 현재 메뉴를 표시한다', async ({ page }) => {
   await page.goto('/');
   const nav = page.getByRole('navigation', { name: '주요 메뉴' });
-  await nav.getByRole('link', { name: '추천', exact: true }).click();
-  await expect(page).toHaveURL(/\/recommendations$/);
-  await expect(nav.getByRole('link', { name: '추천', exact: true })).toHaveAttribute('aria-current', 'page');
-  await page.reload();
+  await expect(nav.getByRole('link')).toHaveCount(4);
+  await expect(nav.getByRole('link', { name: '추천', exact: true })).toHaveCount(0);
+  await nav.getByRole('link', { name: '지도', exact: true }).click();
+  await expect(page).toHaveURL(/\/map$/);
+  await expect(nav.getByRole('link', { name: '지도', exact: true })).toHaveAttribute('aria-current', 'page');
+  // 추천·비교 화면은 홈에서 이어지므로 홈 메뉴가 선택된 것으로 표시한다
+  await page.goto('/recommendations');
   await expect(page.getByRole('heading', { name: '충전소 추천', exact: true })).toBeVisible();
+  await expect(nav.getByRole('link', { name: '홈', exact: true })).toHaveAttribute('aria-current', 'page');
 });
 
 test('대화상자는 포커스를 받고 Escape로 닫힌다', async ({ page }) => {
