@@ -14,6 +14,10 @@ const demo = [
 ];
 const operatorNames: Record<string, string> = { ME: '환경부', ST: 'SK일렉링크', CV: '채비' };
 
+export function demoRecommendationForStation(stationId: number) {
+  return demo.find(row => row.stationId === stationId);
+}
+
 export const recommendationHandlers: Record<string, MockHandler> = {
   'GET recommendations': ({ query = {} }) => {
     const position = { lat: Number(query.lat), lng: Number(query.lng) };

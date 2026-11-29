@@ -3,7 +3,7 @@ import type { ApiClient } from '../../services/api';
 import { createMockClient } from '../../services/api/mockClient';
 import { stationHandlers } from './stationFixtures';
 import { createStationService } from './stationService';
-import { groupPatternSlots } from './stationUtils';
+import { groupPatternSlots, stationPredictionLink } from './stationUtils';
 
 const service = createStationService(createMockClient(stationHandlers, 0));
 const period = { chargerId: 10401, from: '2026-01-01T00:00:00', to: '2026-01-02T00:00:00' };
@@ -69,5 +69,17 @@ describe('충전소 상세·충전기 이력 계약', () => {
     expect(grid[0][1]).toEqual({ samples: 0, occupancy: null, comfort: null });
     request.mockResolvedValueOnce({ ...example, slots: example.slots.slice(1) });
     await expect(createStationService({ request } as ApiClient).patterns(104)).rejects.toMatchObject({ kind: 'invalid-response' });
+  });
+  it('예측 조회는 도착 조건 하나만 보내고 추천 시각을 KST 로컬 시각으로 유지한다', async () => {
+    const arrivalAt = '2026-11-29T15:20:30';
+    expect(stationPredictionLink(104, '2026-11-29T06:20:30Z'))
+      .toBe(`/stations/104/prediction?${new URLSearchParams({ arrivalAt })}`);
+    const fixture = await service.prediction(104, {});
+    const request = vi.fn().mockResolvedValue(fixture);
+    const live = createStationService({ request } as ApiClient);
+    await expect(live.prediction(104, { arrivalAt })).resolves.toMatchObject({ arrival: { basis: 'AI_FORECAST' } });
+    expect(request).toHaveBeenCalledWith('stations/104/prediction', { credentials: 'omit', signal: undefined, query: { arrivalAt } });
+    await expect(live.prediction(104, { arrivalAt, minutesLater: 30 })).rejects.toThrow('도착 예정');
+    await expect(live.prediction(104, { minutesLater: 721 })).rejects.toThrow('도착 예정');
   });
 });

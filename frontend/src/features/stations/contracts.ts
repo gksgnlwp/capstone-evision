@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { accessSchema } from '../search/contracts';
+import { recommendationBasisSchema } from '../recommendations/contracts';
 
 const nullableText = z.string().nullable();
 const localDate = z.string().nullable();
@@ -33,31 +34,61 @@ export const chargerHistorySchema = z.object({
   })),
 });
 
-const patternCount = z.number().int().nonnegative();
-const patternRate = z.number().min(0).max(1);
+const count = z.number().int().nonnegative();
+const ratio = z.number().min(0).max(1);
 const patternWeeks = z.number().int().min(1).max(8);
 const patternSlot = z.object({
   dayOfWeek: z.number().int().min(1).max(7),
   time: z.string().regex(/^(?:[01]\d|2[0-3]):(?:00|30)$/),
-  averageOccupancyRate: patternRate.nullable(),
-  comfortRate: patternRate.nullable(),
-  samples: patternCount,
+  averageOccupancyRate: ratio.nullable(),
+  comfortRate: ratio.nullable(),
+  samples: count,
 }).refine(slot => slot.samples === 0
   ? slot.averageOccupancyRate === null && slot.comfortRate === null
   : slot.averageOccupancyRate !== null && slot.comfortRate !== null);
 
 export const stationPatternSchema = z.object({
   stationId: z.number().int().positive(), stationName: z.string().min(1), weeks: patternWeeks,
-  from: z.iso.datetime({ local: true }), to: z.iso.datetime({ local: true }), comfortThreshold: patternRate,
-  totalWindows: patternCount, validWindows: patternCount, excludedWindows: patternCount,
+  from: z.iso.datetime({ local: true }), to: z.iso.datetime({ local: true }), comfortThreshold: ratio,
+  totalWindows: count, validWindows: count, excludedWindows: count,
   slots: z.array(patternSlot).length(336),
 }).refine(pattern => pattern.validWindows + pattern.excludedWindows === pattern.totalWindows
   && pattern.slots.reduce((sum, slot) => sum + slot.samples, 0) === pattern.validWindows
   && new Set(pattern.slots.map(slot => `${slot.dayOfWeek}:${slot.time}`)).size === 336);
 
+const kstDateTime = z.iso.datetime({ local: true });
+const predictionPointSchema = z.object({
+  arrivalAt: kstDateTime, windowStart: kstDateTime, minutesAhead: z.number().int().nonnegative(),
+  probability: ratio, basis: recommendationBasisSchema, basisSampleCount: count,
+  statisticalProbability: ratio, realtimeWeight: ratio,
+  forecast: z.object({
+    probability: ratio, predictedOccupancyRate: ratio.nullable(),
+    modelVersion: z.string(), generatedAt: kstDateTime,
+  }).nullable(),
+}).refine(point => (point.basis === 'AI_FORECAST') === (point.forecast !== null));
+
+export const stationPredictionSchema = z.object({
+  stationId: z.number().int().positive(), stationName: z.string().min(1), requestedAt: kstDateTime,
+  comfortThreshold: ratio, forecastMaxAgeMinutes: count,
+  arrival: predictionPointSchema, timeline: z.array(predictionPointSchema).length(5),
+  current: z.object({
+    fastChargerCount: count, available: count, charging: count,
+    unavailable: count, unknown: count, occupancyRate: ratio.nullable(),
+    lastUpdatedAt: kstDateTime.nullable(),
+  }),
+});
+
+export const predictionQuerySchema = z.union([
+  z.strictObject({ arrivalAt: kstDateTime }),
+  z.strictObject({ minutesLater: z.number().int().min(0).max(720) }),
+  z.strictObject({}),
+]);
+
 export type StationDetail = z.infer<typeof stationDetailSchema>;
 export type ChargerHistory = z.infer<typeof chargerHistorySchema>;
 export type StationPattern = z.infer<typeof stationPatternSchema>;
+export type StationPrediction = z.infer<typeof stationPredictionSchema>;
+export type PredictionQuery = { arrivalAt?: string; minutesLater?: number };
 export interface HistoryQuery { chargerId: number; from: string; to: string; size?: number; cursor?: string }
 
 export function validateId(id: number, label: string) {

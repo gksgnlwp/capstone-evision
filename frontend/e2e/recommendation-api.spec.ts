@@ -29,6 +29,8 @@ test('PRD 추천과 비교가 목적지 좌표로 조회하고 서버가 고른 
   await page.goto(`/recommendations?${query}`);
   await page.getByRole('button', { name: '현재 위치', exact: true }).click();
   await expect(page.getByRole('heading', { name: '추천 상위 5곳' })).toBeVisible();
+  await expect(page.getByRole('link', { name: '도착 시점 예측', exact: true }).first())
+    .toHaveAttribute('href', /^\/stations\/104\/prediction\?arrivalAt=/);
   await expect(page.getByText('추천 노선 경부선 · 하행')).toBeVisible();
   await expect(page.getByLabel('DEV 환경')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '시연 위치 사용' })).toHaveCount(0);
@@ -36,6 +38,8 @@ test('PRD 추천과 비교가 목적지 좌표로 조회하고 서버가 고른 
   await page.getByRole('checkbox', { name: '오산IC 인근 충전소 비교 선택' }).check();
   await page.getByRole('link', { name: '선택한 2곳 비교하기' }).click();
   await expect(page.getByRole('row', { name: /이용 확률 85% 72%/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: '도착 시점 예측', exact: true }).first())
+    .toHaveAttribute('href', /^\/stations\/104\/prediction\?arrivalAt=/);
   await expect(page.getByText('추천 노선 경부선 · 하행')).toBeVisible();
   expect(requested).toBeGreaterThanOrEqual(2);
 });

@@ -58,3 +58,4 @@
 .origin-picker__actions .button { gap: 6px; }
 .recommend-card__actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 4px; }
 .recommend-card__actions .button { gap: 6px; min-height: 40px; padding: 0 16px; }
+.recommend-card__links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 4px 14px; }

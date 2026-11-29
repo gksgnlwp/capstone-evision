@@ -15,6 +15,7 @@ import { OriginPicker } from './OriginPicker';
 import { kakaoRouteUrl, originLabel } from './navigation';
 import type { Coordinates } from '../search/contracts';
 import { RecommendationRoute } from './RecommendationRoute';
+import { stationPredictionLink } from '../stations/stationUtils';
 
 export function RecommendationPage() {
   const [params, setParams] = useSearchParams();
@@ -103,7 +104,10 @@ function RecommendationCard({ item, origin, selected, onToggle }: { item: Recomm
     <div className="recommend-card__actions">
       <a className="button button--primary" href={kakaoRouteUrl({ name: item.name, lat: item.latitude, lng: item.longitude }, origin)}
         target="_blank" rel="noopener noreferrer" aria-label={`${item.name} 카카오맵 길안내`}><Navigation size={16} aria-hidden="true" /> 길안내</a>
-      <Link className="text-link" to={`/stations/${item.stationId}`}>충전소 상세 보기</Link>
+      <div className="recommend-card__links">
+        <Link className="text-link" to={`/stations/${item.stationId}`}>충전소 상세 보기</Link>
+        <Link className="text-link" to={stationPredictionLink(item.stationId, item.eta)}>도착 시점 예측</Link>
+      </div>
     </div>
   </article>;
 }

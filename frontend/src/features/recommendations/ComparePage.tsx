@@ -11,6 +11,7 @@ import type { RecommendationItem, RecommendationQuery } from './contracts';
 import { RecommendationMap } from './RecommendationMap';
 import { usePreferences } from '../personalization/preferences';
 import { RecommendationRoute } from './RecommendationRoute';
+import { stationPredictionLink } from '../stations/stationUtils';
 
 export function ComparePage() {
   const [params] = useSearchParams();
@@ -48,6 +49,11 @@ function CompareResults({ query, ids, params }: { query: RecommendationQuery; id
     <section className="card stack"><h2>추천 판단 정보</h2>{items.map(item => <p key={item.stationId} className="small"><Badge tone={item.access.accessType === 'REST_AREA' ? 'success' : 'info'}>{item.rank}위</Badge> {reasonLabel(item)}</p>)}</section>
     <RecommendationMap items={items} />
     <p className="search-footnote">이동 거리는 서버의 추정 도로거리입니다. 예상 대기시간은 현재 추천 API에서 제공하지 않습니다.</p>
-    <div className="compare-actions">{items.map(item => <div key={item.stationId} className="card stack"><strong>{item.name}</strong><Link className="button button--secondary button--full" to={`/stations/${item.stationId}`}>상세 보기</Link><a className="button button--primary button--full" href={externalDirectionsUrl(item)} target="_blank" rel="noopener noreferrer">외부 지도로 길 안내</a></div>)}</div>
+    <div className="compare-actions">{items.map(item => <div key={item.stationId} className="card stack">
+      <strong>{item.name}</strong>
+      <Link className="button button--secondary button--full" to={`/stations/${item.stationId}`}>상세 보기</Link>
+      <Link className="button button--secondary button--full" to={stationPredictionLink(item.stationId, item.eta)}>도착 시점 예측</Link>
+      <a className="button button--primary button--full" href={externalDirectionsUrl(item)} target="_blank" rel="noopener noreferrer">외부 지도로 길 안내</a>
+    </div>)}</div>
   </div>;
 }

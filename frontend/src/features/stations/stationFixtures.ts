@@ -1,6 +1,8 @@
 import type { MockHandler } from '../../services/api/mockClient';
+import { demoRecommendationForStation } from '../recommendations/recommendationFixtures';
 import { sampleStations } from '../search/searchFixtures';
-import type { ChargerHistory, StationDetail, StationPattern } from './contracts';
+import { parseKst } from '../search/searchUtils';
+import type { ChargerHistory, StationDetail, StationPattern, StationPrediction } from './contracts';
 import { localKst } from './stationUtils';
 function detail(id: number): StationDetail | null {
   const station = sampleStations.find(item => item.stationId === id);
@@ -70,10 +72,43 @@ function patterns(station: typeof sampleStations[number]): StationPattern {
   };
 }
 
+function prediction(station: typeof sampleStations[number], query: Record<string, unknown>): StationPrediction {
+  const minute = 60_000;
+  const now = Date.now();
+  const arrivalAt = parseKst(typeof query.arrivalAt === 'string' ? query.arrivalAt : null)?.getTime()
+    ?? (now + Number(query.minutesLater ?? 30) * minute);
+  const recommendation = query.arrivalAt ? demoRecommendationForStation(station.stationId) : undefined;
+  const timeline: StationPrediction['timeline'] = [recommendation?.probability ?? 0.78, 0.69, 0.58, 0.62, 0.73].map((probability, index) => {
+    const at = Math.max(now, arrivalAt) + index * 30 * minute;
+    const basis = index === 0 ? recommendation?.basis ?? 'AI_FORECAST' : 'SAME_SLOT';
+    return {
+      arrivalAt: localKst(new Date(at)), windowStart: localKst(new Date(Math.floor(at / (30 * minute)) * 30 * minute)),
+      minutesAhead: Math.floor((at - now) / minute), probability, basis,
+      basisSampleCount: basis === 'PRIOR' ? 0 : 12, statisticalProbability: basis === 'AI_FORECAST' ? 0.71 : probability,
+      realtimeWeight: 0.35,
+      forecast: basis === 'AI_FORECAST' ? {
+        probability: 0.8, predictedOccupancyRate: 0.42, modelVersion: 'demo-v1', generatedAt: localKst(new Date(now)),
+      } : null,
+    };
+  });
+  const observed = station.availableCount + station.chargingCount;
+  return {
+    stationId: station.stationId, stationName: station.name,
+    requestedAt: localKst(new Date(now)), comfortThreshold: 0.5, forecastMaxAgeMinutes: 90,
+    arrival: timeline[0], timeline,
+    current: {
+      fastChargerCount: station.fastChargerCount, available: station.availableCount, charging: station.chargingCount,
+      unavailable: station.unavailableCount, unknown: station.unknownCount + station.suspectCount,
+      occupancyRate: observed > 0 ? station.chargingCount / observed : null, lastUpdatedAt: localKst(new Date(now)),
+    },
+  };
+}
+
 export const stationHandlers: Record<string, MockHandler> = {};
 for (const station of sampleStations) {
   stationHandlers[`GET stations/${station.stationId}`] = () => detail(station.stationId);
   stationHandlers[`GET stations/${station.stationId}/patterns`] = () => patterns(station);
+  stationHandlers[`GET stations/${station.stationId}/prediction`] = ({ query = {} }) => prediction(station, query);
   for (let index = 0; index < station.fastChargerCount; index++) {
     const chargerId = station.stationId * 100 + index + 1;
     stationHandlers[`GET chargers/${chargerId}/history`] = ({ query = {} }) => history(chargerId, query);
