@@ -7,12 +7,15 @@ import type { Bounds, Coordinates, StationSummary } from './contracts';
 import { statusTone } from './searchUtils';
 import { usePreferences } from '../personalization/preferences';
 
+export interface MapViewport { bounds: Bounds; center: Coordinates; level: number }
+
 interface Props {
   stations: StationSummary[]; center: Coordinates; position: Coordinates | null; selectedId: number | null;
-  onSelect: (id: number) => void; onBoundsChange: (bounds: Bounds) => void; onAvailabilityChange: (available: boolean) => void;
+  initialLevel: number; onSelect: (id: number) => void; onViewportChange: (viewport: MapViewport) => void;
+  onAvailabilityChange: (available: boolean) => void;
 }
 
-export function StationMap({ stations, center, position, selectedId, onSelect, onBoundsChange, onAvailabilityChange }: Props) {
+export function StationMap({ stations, center, position, selectedId, initialLevel, onSelect, onViewportChange, onAvailabilityChange }: Props) {
   const { operatorIds } = usePreferences();
   const container = useRef<HTMLDivElement>(null);
   const initialCenter = useRef(center);
@@ -26,11 +29,16 @@ export function StationMap({ stations, center, position, selectedId, onSelect, o
     let removeIdle: (() => void) | undefined;
     loadKakaoMaps().then(maps => {
       if (!active || !container.current) return;
-      const instance = new maps.Map(container.current, { center: new maps.LatLng(initialCenter.current.lat, initialCenter.current.lng), level: 8 });
+      const instance = new maps.Map(container.current, { center: new maps.LatLng(initialCenter.current.lat, initialCenter.current.lng), level: initialLevel });
       instance.addControl(new maps.ZoomControl(), maps.ControlPosition.TOPRIGHT);
       const idle = () => {
         const bounds = instance.getBounds();
-        onBoundsChange({ minLat: bounds.getSouthWest().getLat(), minLng: bounds.getSouthWest().getLng(), maxLat: bounds.getNorthEast().getLat(), maxLng: bounds.getNorthEast().getLng() });
+        const center = instance.getCenter();
+        onViewportChange({
+          bounds: { minLat: bounds.getSouthWest().getLat(), minLng: bounds.getSouthWest().getLng(), maxLat: bounds.getNorthEast().getLat(), maxLng: bounds.getNorthEast().getLng() },
+          center: { lat: center.getLat(), lng: center.getLng() },
+          level: instance.getLevel(),
+        });
       };
       maps.event.addListener(instance, 'idle', idle);
       removeIdle = () => maps.event.removeListener(instance, 'idle', idle);
@@ -39,7 +47,7 @@ export function StationMap({ stations, center, position, selectedId, onSelect, o
       setMap(instance); setState('ready'); onAvailabilityChange(true); idle();
     }).catch(() => { if (active) { setState('error'); onAvailabilityChange(false); } });
     return () => { active = false; observer?.disconnect(); removeIdle?.(); };
-  }, [revision, onBoundsChange, onAvailabilityChange]);
+  }, [revision, initialLevel, onViewportChange, onAvailabilityChange]);
 
   useEffect(() => { map?.setCenter(new kakao.maps.LatLng(center.lat, center.lng)); }, [map, center.lat, center.lng]);
 

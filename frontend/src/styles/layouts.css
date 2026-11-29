@@ -6,6 +6,7 @@
 .brand__subtitle { font-size: 12px; color: var(--color-text-muted); }
 .mode-label { font-size: 10px; color: var(--color-text-muted); border: 1px solid var(--color-border); padding: 4px 7px; border-radius: var(--radius-pill); white-space: nowrap; }
 .back-button { margin-left: -12px; }
+.page-back-link { padding: 0; border: 0; background: none; }
 .mobile-content { min-height: calc(100dvh - var(--header-height)); padding: 24px 20px calc(var(--nav-height) + 32px + env(safe-area-inset-bottom)); outline: none; }
 .bottom-nav { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: min(100%, var(--mobile-width)); min-height: var(--nav-height); padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); background: white; border-top: 1px solid var(--color-border); display: grid; grid-template-columns: repeat(4, 1fr); z-index: 20; }
 .bottom-nav__item { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; color: var(--color-text-muted); font-size: 12px; }

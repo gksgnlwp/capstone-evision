@@ -32,15 +32,14 @@ export function RecommendationPage() {
 
   function change(values: Record<string, string>) {
     setSelected([]);
-    setParams(previous => {
-      const next = new URLSearchParams(previous);
-      for (const key of ['routeId', 'direction', 'ids']) next.delete(key);
-      for (const [key, value] of Object.entries(values)) {
-        if (value) next.set(key, value);
-        else next.delete(key);
-      }
-      return next;
-    });
+    // 라우터가 다음 화면을 그리기 전에 연속 입력이 들어와도 직전 URL 변경을 유지합니다.
+    const next = new URLSearchParams(window.location.search);
+    for (const key of ['routeId', 'direction', 'ids']) next.delete(key);
+    for (const [key, value] of Object.entries(values)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
+    setParams(next, { replace: true });
   }
   function toggle(id: number) {
     setSelected(previous => previous.includes(id) ? previous.filter(value => value !== id) : previous.length < 2 ? [...previous, id] : [previous[1], id]);
