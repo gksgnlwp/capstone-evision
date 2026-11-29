@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { EmptyState, ErrorState, LoadingState, StatusBadge } from '../../components/ui';
+import { PageBackButton } from '../../components/PageBackButton';
 import { useAsync } from '../../hooks/useAsync';
 import { stationService } from './stationService';
 import { detailStatusTime } from './stationUtils';
@@ -8,7 +9,7 @@ import { detailStatusTime } from './stationUtils';
 export function PredictionUnavailablePage() {
   const { stationId: rawId } = useParams();
   const stationId = Number(rawId);
-  return <div className="stack"><div><Link className="text-link" to={`/stations/${rawId}`}>← 충전소 상세</Link><h1>예측 미제공 안내</h1></div>
+  return <div className="stack"><div><PageBackButton /><h1>예측 미제공 안내</h1></div>
     {!Number.isSafeInteger(stationId) || stationId < 1 ? <EmptyState title="충전소를 다시 선택해 주세요" /> : <CurrentStatus stationId={stationId} />}
   </div>;
 }

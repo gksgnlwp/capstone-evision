@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { LocateFixed, Search, SlidersHorizontal, X } from 'lucide-react';
 import { Button, EmptyState, ErrorState, LoadingState } from '../../components/ui';
 import { useAsync } from '../../hooks/useAsync';
@@ -7,12 +7,23 @@ import { useLocationAccess } from './LocationContext';
 import { SearchFilters, type AccessFilter } from './SearchFilters';
 import { searchService } from './searchService';
 import { StationCard } from './StationCard';
-import { StationMap } from './StationMap';
+import { StationMap, type MapViewport } from './StationMap';
 import { collectionTime, isCollectionDelayed, sortStations } from './searchUtils';
 import type { Bounds, Coordinates } from './contracts';
 import { config } from '../../config/env';
 
 const defaultCenter: Coordinates = { lat: 37.25, lng: 127.09 };
+interface MapView {
+  center: Coordinates;
+  bounds: Bounds | null;
+  viewport: MapViewport | null;
+  accessType: AccessFilter;
+  chargerType: string;
+  selectedId: number | null;
+  visibleCount: number;
+}
+// 브라우저 기록의 목록을 복원하되 지도 위치는 앱 메모리에만 보관합니다.
+const mapViews = new Map<string, MapView>();
 function nearbyBounds({ lat, lng }: Coordinates): Bounds {
   return { minLat: lat - 0.35, minLng: lng - 0.45, maxLat: lat + 0.35, maxLng: lng + 0.45 };
 }
@@ -22,27 +33,33 @@ function sameBounds(a: Bounds | null, b: Bounds | null) {
 
 export function MapSearchPage() {
   const location = useLocationAccess();
-  const [center, setCenter] = useState<Coordinates>(() => location.position || defaultCenter);
-  const [bounds, setBounds] = useState<Bounds | null>(() => config.environment === 'DEV' ? { minLat: 33, minLng: 124, maxLat: 39, maxLng: 132 } : nearbyBounds(location.position || defaultCenter));
+  const { key } = useLocation();
+  const [saved] = useState(() => mapViews.get(key));
+  const [center, setCenter] = useState(() => saved?.viewport?.center || saved?.center || location.position || defaultCenter);
+  const [bounds, setBounds] = useState<Bounds | null>(() => saved?.bounds ?? (config.environment === 'DEV'
+    ? { minLat: 33, minLng: 124, maxLat: 39, maxLng: 132 } : nearbyBounds(center)));
   const [mapAvailable, setMapAvailable] = useState(false);
-  const [viewport, setViewport] = useState<Bounds | null>(null);
-  const [accessType, setAccessType] = useState<AccessFilter>('');
-  const [chargerType, setChargerType] = useState('');
-  const [selectedId, setSelectedId] = useState<number | null>(null);
-  const [visibleCount, setVisibleCount] = useState(10);
+  const [viewport, setViewport] = useState<MapViewport | null>(saved?.viewport ?? null);
+  const [accessType, setAccessType] = useState<AccessFilter>(saved?.accessType ?? '');
+  const [chargerType, setChargerType] = useState(saved?.chargerType ?? '');
+  const [selectedId, setSelectedId] = useState<number | null>(saved?.selectedId ?? null);
+  const [visibleCount, setVisibleCount] = useState(saved?.visibleCount ?? 10);
+  useEffect(() => {
+    mapViews.set(key, { center, bounds, viewport, accessType, chargerType, selectedId, visibleCount });
+  }, [key, center, bounds, viewport, accessType, chargerType, selectedId, visibleCount]);
   const loader = useCallback(async (signal: AbortSignal) => bounds ? searchService.search({ bounds, accessType: accessType || undefined, chargerType: chargerType || undefined, limit: 500 }, signal) : null, [bounds, accessType, chargerType]);
   const result = useAsync(loader);
   const stations = result.data?.stations || [];
   const selected = stations.find(s => s.stationId === selectedId);
-  const changed = !sameBounds(bounds, viewport);
-  const onBoundsChange = useCallback((next: Bounds) => {
+  const changed = !sameBounds(bounds, viewport?.bounds ?? null);
+  const onViewportChange = useCallback((next: MapViewport) => {
     setViewport(next);
-    setBounds(current => current || next);
+    setBounds(current => current || next.bounds);
   }, []);
   const onAvailabilityChange = useCallback((available: boolean) => {
     setMapAvailable(available);
-    if (available) setBounds(null);
-  }, []);
+    if (available && !saved?.bounds) setBounds(null);
+  }, [saved]);
   async function locate() {
     const position = await location.request();
     if (position) {
@@ -50,17 +67,21 @@ export function MapSearchPage() {
       if (!mapAvailable) setBounds(nearbyBounds(position));
     }
   }
+  function resetSelection() {
+    setVisibleCount(10);
+    setSelectedId(null);
+  }
 
   return <div className="map-search-page">
     <div className="map-search-header"><div><h1>충전소 지도</h1><p>가는 길 또는 주변에서 충전소 찾기</p></div><Button variant="ghost" className="compact-button" onClick={locate} loading={location.status === 'loading'} aria-label="현재 위치 확인"><LocateFixed size={20} /></Button></div>
     {location.message && <p role="alert" className="small field__error map-search-message">{location.message}</p>}
     <div className="map-frame map-search-canvas" role="region" aria-label="충전소 지도">
-      <StationMap stations={stations} center={center} position={location.position} selectedId={selectedId} onSelect={setSelectedId} onBoundsChange={onBoundsChange} onAvailabilityChange={onAvailabilityChange} />
+      <StationMap stations={stations} center={center} position={location.position} selectedId={selectedId} initialLevel={saved?.viewport?.level ?? 8} onSelect={setSelectedId} onViewportChange={onViewportChange} onAvailabilityChange={onAvailabilityChange} />
       <div className="map-controls">
         <Link to="/recommendations" className="map-route-search"><Search size={18} aria-hidden="true" /><span>목적지로 충전소 추천받기</span></Link>
-        <div className="map-filter-bar"><SlidersHorizontal size={17} aria-hidden="true" /><SearchFilters accessType={accessType} chargerType={chargerType} onAccessChange={value => { setAccessType(value); setVisibleCount(10); setSelectedId(null); }} onChargerChange={value => { setChargerType(value); setVisibleCount(10); setSelectedId(null); }} /></div>
+        <div className="map-filter-bar"><SlidersHorizontal size={17} aria-hidden="true" /><SearchFilters accessType={accessType} chargerType={chargerType} onAccessChange={value => { setAccessType(value); resetSelection(); }} onChargerChange={value => { setChargerType(value); resetSelection(); }} /></div>
       </div>
-      {mapAvailable && <Button variant="secondary" className="map-search-button" disabled={!viewport || !changed} onClick={() => { setBounds(viewport); setSelectedId(null); setVisibleCount(10); }}><Search size={16} />이 영역 검색</Button>}
+      {mapAvailable && <Button variant="secondary" className="map-search-button" disabled={!viewport || !changed} onClick={() => { if (viewport) setBounds(viewport.bounds); resetSelection(); }}><Search size={16} />이 영역 검색</Button>}
       {selected && result.data && <div className="map-selected-sheet"><button className="map-selected-sheet__close" type="button" aria-label="선택한 충전소 닫기" onClick={() => setSelectedId(null)}><X size={18} /></button><StationCard station={selected} origin={location.position} receivedAt={result.data.receivedAt} statusCollectedAt={result.data.statusCollectedAt} selected /></div>}
     </div>
     <section className="map-results" aria-label="검색 결과">

@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { Button, Chip, EmptyState, ErrorState, LoadingState, StatusBadge } from '../../components/ui';
+import { PageBackButton } from '../../components/PageBackButton';
 import { useAsync } from '../../hooks/useAsync';
 import { statusTime } from '../search/searchUtils';
 import { stationService } from './stationService';
@@ -8,10 +9,10 @@ import { localKst } from './stationUtils';
 import type { ChargerHistory } from './contracts';
 
 export function ChargerHistoryPage() {
-  const { stationId, chargerId: rawId } = useParams();
+  const { chargerId: rawId } = useParams();
   const chargerId = Number(rawId);
   const [days, setDays] = useState(1);
-  return <div className="stack history-page"><div><Link className="text-link" to={`/stations/${stationId}`}>← 충전소 상세</Link><h1>충전기 상태 이력</h1><p className="small muted">충전기 {rawId} · 상태 변경 시각 기준</p></div>
+  return <div className="stack history-page"><div><PageBackButton /><h1>충전기 상태 이력</h1><p className="small muted">충전기 {rawId} · 상태 변경 시각 기준</p></div>
     <div className="row wrap">{[1, 3, 7].map(value => <Chip key={value} selected={days === value} onClick={() => setDays(value)}>최근 {value === 1 ? '24시간' : `${value}일`}</Chip>)}</div>
     {!Number.isSafeInteger(chargerId) || chargerId < 1 ? <EmptyState title="충전기를 다시 선택해 주세요" /> : <HistoryResults key={`${chargerId}-${days}`} chargerId={chargerId} days={days} />}
   </div>;

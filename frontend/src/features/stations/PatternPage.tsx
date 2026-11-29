@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Badge, Chip, EmptyState, ErrorState, LoadingState } from '../../components/ui';
+import { PageBackButton } from '../../components/PageBackButton';
 import { config } from '../../config/env';
 import { useAsync } from '../../hooks/useAsync';
 import { ApiError } from '../../services/api';
@@ -21,7 +22,7 @@ export function PatternPage() {
   const id = Number(stationId);
   const valid = Number.isSafeInteger(id) && id > 0 && (!demo || sampleStations.some(station => station.stationId === id));
   return <div className="stack prediction-page">
-    <div>{valid && <Link className="text-link" to={`/stations/${id}`}>← 충전소 상세</Link>}<h1>시간대별 혼잡 패턴</h1></div>
+    <div>{valid && <PageBackButton />}<h1>시간대별 혼잡 패턴</h1></div>
     {valid ? <PatternResults key={id} stationId={id} /> : <EmptyState title="충전소를 다시 선택해 주세요" />}
   </div>;
 }

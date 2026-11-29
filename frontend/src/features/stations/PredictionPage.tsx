@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Badge, EmptyState, ErrorState, LoadingState } from '../../components/ui';
+import { PageBackButton } from '../../components/PageBackButton';
 import { config } from '../../config/env';
 import { useAsync } from '../../hooks/useAsync';
 import { ApiError } from '../../services/api';
@@ -30,7 +31,7 @@ export function PredictionPage() {
   const valid = Number.isSafeInteger(id) && id > 0 && (!demo || sampleStations.some(station => station.stationId === id));
   const arrivalAt = params.get('arrivalAt');
   return <div className="stack prediction-page">
-    <div>{valid && <Link className="text-link" to={`/stations/${id}`}>← 충전소 상세</Link>}<h1>도착 시점 예측</h1></div>
+    <div>{valid && <PageBackButton />}<h1>도착 시점 예측</h1></div>
     {valid ? <PredictionResults key={`${id}:${arrivalAt}`} stationId={id} arrivalAt={arrivalAt} />
       : <EmptyState title="충전소를 다시 선택해 주세요" />}
   </div>;
